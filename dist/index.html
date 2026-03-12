@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>国航自营休息室航班信息</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'SimHei', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background: rgba(0,0,0,0.3);
+            padding: 30px;
+            text-align: center;
+            border-bottom: 4px solid #c9a227;
+        }
+        .header h1 { font-size: 56px; letter-spacing: 15px; }
+        .datetime { font-size: 28px; margin-top: 15px; opacity: 0.9; }
+        .flight-table { flex: 1; padding: 20px; }
+        table { width: 100%; border-collapse: collapse; font-size: 36px; }
+        thead { background: rgba(201, 162, 39, 0.9); }
+        th { padding: 30px 20px; text-align: center; font-size: 40px; }
+        tbody tr { border-bottom: 3px solid rgba(255,255,255,0.2); }
+        td { padding: 35px 20px; text-align: center; }
+        .flight-no { font-weight: bold; font-size: 44px; }
+        .airline-ca { color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+        .airline-ky { color: #00ffff; text-shadow: 0 0 10px rgba(0,255,255,0.5); }
+        .status { padding: 12px 30px; border-radius: 10px; font-weight: bold; display: inline-block; font-size: 32px; }
+        .status-计划 { background: #4caf50; }
+        .status-延误 { background: #ff5722; animation: pulse 1.5s infinite; }
+        .status-取消 { background: #616161; text-decoration: line-through; opacity: 0.6; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .cancelled-row { background: rgba(97, 97, 97, 0.3); }
+        .delayed-row { background: rgba(255, 87, 34, 0.2); }
+        .delay-info { color: #ff6b6b; font-size: 26px; margin-top: 8px; font-weight: bold; }
+        .footer { background: rgba(0,0,0,0.3); padding: 20px; text-align: center; font-size: 24px; }
+        .legend { display: flex; justify-content: center; gap: 40px; margin-top: 15px; font-size: 22px; }
+        .legend-item { display: flex; align-items: center; gap: 10px; }
+        .legend-box { width: 30px; height: 30px; border-radius: 5px; }
+        .emergency-stop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; display: none; justify-content: center; align-items: center; z-index: 9999; }
+        .emergency-stop.active { display: flex; }
+        .emergency-stop h1 { font-size: 120px; color: #ff0000; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+        .controls { position: fixed; bottom: 20px; right: 20px; z-index: 100; }
+        .controls button { padding: 15px 30px; font-size: 20px; margin: 5px; cursor: pointer; border: none; border-radius: 5px; }
+        .btn-stop { background: #f44336; color: white; }
+        .btn-resume { background: #4caf50; color: white; }
+    </style>
+</head>
+<body>
+    <div class="emergency-stop" id="emergencyStop">
+        <h1>⚠️ 系统维护中</h1>
+    </div>
+    
+    <header class="header">
+        <h1>✈️ 国航自营休息室航班信息</h1>
+        <div class="datetime" id="datetime"></div>
+    </header>
+    
+    <div class="flight-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>航班号</th><th>到达站</th><th>计划时间</th><th>预计时间</th><th>登机口</th><th>状态</th>
+                </tr>
+            </thead>
+            <tbody id="flightList">
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="footer">
+        <div>数据更新时间: <span id="lastUpdate">--</span> | 屏幕编号: <span id="screenId">1</span></div>
+        <div class="legend">
+            <div class="legend-item"><div class="legend-box" style="background:#4caf50;"></div>正常</div>
+            <div class="legend-item"><div class="legend-box" style="background:#ff5722;"></div>延误</div>
+            <div class="legend-item"><div class="legend-box" style="background:#616161;"></div>取消</div>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <button class="btn-stop" onclick="emergencyStop()">🛑 一键关停</button>
+        <button class="btn-resume" onclick="resume()">✅ 恢复显示</button>
+    </div>
+
+    <script>
+        // 模拟航班数据
+        const flights = [
+            { flight_no: 'CA9012', airline_code: 'CA', destination: '上海浦东', scheduled_time: '15:00', estimated_time: null, gate: 'C05', status: '取消', delay_minutes: 0, is_cancelled: 1 },
+            { flight_no: 'KY5678', airline_code: 'KY', destination: '昆明', scheduled_time: '13:00', estimated_time: '14:30', gate: 'B03', status: '延误', delay_minutes: 90, is_cancelled: 0 },
+            { flight_no: 'CA1234', airline_code: 'CA', destination: '北京首都', scheduled_time: '14:30', estimated_time: '14:30', gate: 'A01', status: '计划', delay_minutes: 0, is_cancelled: 0 },
+            { flight_no: 'CA3456', airline_code: 'CA', destination: '广州', scheduled_time: '16:30', estimated_time: '16:30', gate: 'A02', status: '计划', delay_minutes: 0, is_cancelled: 0 },
+            { flight_no: 'KY7890', airline_code: 'KY', destination: '西双版纳', scheduled_time: '17:00', estimated_time: '17:00', gate: 'B05', status: '计划', delay_minutes: 0, is_cancelled: 0 }
+        ];
+
+        // 更新日期时间
+        function updateDateTime() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long' });
+            const timeStr = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('datetime').textContent = `${dateStr} ${timeStr}`;
+            document.getElementById('lastUpdate').textContent = timeStr;
+        }
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+
+        // 渲染航班列表
+        function renderFlights() {
+            const tbody = document.getElementById('flightList');
+            tbody.innerHTML = '';
+            
+            // 排序：取消/延误优先
+            const sortedFlights = [...flights].sort((a, b) => {
+                if (a.is_cancelled !== b.is_cancelled) return a.is_cancelled ? -1 : 1;
+                if (a.delay_minutes !== b.delay_minutes) return b.delay_minutes - a.delay_minutes;
+                return 0;
+            });
+            
+            sortedFlights.forEach(f => {
+                const tr = document.createElement('tr');
+                if (f.is_cancelled) tr.className = 'cancelled-row';
+                else if (f.delay_minutes > 0) tr.className = 'delayed-row';
+                
+                const estimated = f.is_cancelled ? '—' : (f.estimated_time || f.scheduled_time);
+                const estimatedStyle = f.delay_minutes > 0 ? 'color:#ff6b6b; font-weight:bold;' : '';
+                const delayInfo = f.delay_minutes > 0 ? `<div class="delay-info">延误${f.delay_minutes}分钟</div>` : '';
+                
+                tr.innerHTML = `
+                    <td class="flight-no airline-${f.airline_code.toLowerCase()}">${f.flight_no}</td>
+                    <td>${f.destination}</td>
+                    <td>${f.scheduled_time}</td>
+                    <td style="${estimatedStyle}">${estimated}</td>
+                    <td>${f.gate}</td>
+                    <td>
+                        <span class="status status-${f.status}">${f.status}</span>
+                        ${delayInfo}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        renderFlights();
+
+        // 一键关停
+        function emergencyStop() {
+            document.getElementById('emergencyStop').classList.add('active');
+        }
+        
+        // 恢复显示
+        function resume() {
+            document.getElementById('emergencyStop').classList.remove('active');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Lounge Display System - Vercel 部署版
+
+Flask==2.3.3
+flask-cors==4.0.0

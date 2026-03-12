@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>休息室屏显效果预览</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        .header {
+            background: rgba(0,0,0,0.3);
+            padding: 30px;
+            text-align: center;
+            border-bottom: 4px solid #c9a227;
+            margin-bottom: 20px;
+        }
+        .header h1 { font-size: 56px; letter-spacing: 15px; }
+        .datetime { font-size: 28px; margin-top: 15px; opacity: 0.9; }
+        
+        .flight-table { flex: 1; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 36px;
+        }
+        thead {
+            background: rgba(201, 162, 39, 0.9);
+        }
+        th {
+            padding: 30px 20px;
+            text-align: center;
+            font-size: 40px;
+        }
+        tbody tr {
+            border-bottom: 3px solid rgba(255,255,255,0.2);
+        }
+        td {
+            padding: 35px 20px;
+            text-align: center;
+        }
+        .flight-no {
+            font-weight: bold;
+            font-size: 44px;
+        }
+        .airline-ca { color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+        .airline-ky { color: #00ffff; text-shadow: 0 0 10px rgba(0,255,255,0.5); }
+        
+        .status {
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-weight: bold;
+            display: inline-block;
+            font-size: 32px;
+        }
+        .status-计划 { background: #4caf50; }
+        .status-延误 { 
+            background: #ff5722;
+            animation: pulse 1.5s infinite;
+        }
+        .status-取消 { 
+            background: #616161;
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(255,87,34,0.5); }
+            50% { transform: scale(1.05); box-shadow: 0 0 40px rgba(255,87,34,0.8); }
+        }
+        
+        .cancelled-row { background: rgba(97, 97, 97, 0.3) !important; }
+        .delayed-row { background: rgba(255, 87, 34, 0.2) !important; }
+        
+        .delay-info {
+            color: #ff6b6b;
+            font-size: 26px;
+            margin-top: 8px;
+            font-weight: bold;
+        }
+        
+        .footer {
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            text-align: center;
+            font-size: 24px;
+            margin-top: 20px;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 15px;
+            font-size: 22px;
+        }
+        .legend-item { display: flex; align-items: center; gap: 10px; }
+        .legend-box {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>✈️ 国航自营休息室航班信息</h1>
+        <div class="datetime">2026年3月11日 星期三 21:42:30</div>
+    </header>
+    
+    <div class="flight-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>航班号</th>
+                    <th>到达站</th>
+                    <th>计划时间</th>
+                    <th>预计时间</th>
+                    <th>登机口</th>
+                    <th>状态</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="cancelled-row">
+                    <td class="flight-no airline-ca">CA9012</td>
+                    <td>上海浦东</td>
+                    <td>15:00</td>
+                    <td style="color:#aaa;">—</td>
+                    <td>C05</td>
+                    <td><span class="status status-取消">取消</span></td>
+                </tr>
+                <tr class="delayed-row">
+                    <td class="flight-no airline-ky">KY5678</td>
+                    <td>昆明</td>
+                    <td>13:00</td>
+                    <td style="color:#ff6b6b; font-weight:bold;">14:30</td>
+                    <td>B03</td>
+                    <td>
+                        <span class="status status-延误">延误</span>
+                        <div class="delay-info">延误90分钟</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="flight-no airline-ca">CA1234</td>
+                    <td>北京首都</td>
+                    <td>14:30</td>
+                    <td>14:30</td>
+                    <td>A01</td>
+                    <td><span class="status status-计划">计划</span></td>
+                </tr>
+                <tr>
+                    <td class="flight-no airline-ca">CA3456</td>
+                    <td>广州</td>
+                    <td>16:30</td>
+                    <td>16:30</td>
+                    <td>A02</td>
+                    <td><span class="status status-计划">计划</span></td>
+                </tr>
+                <tr>
+                    <td class="flight-no airline-ky">KY7890</td>
+                    <td>西双版纳</td>
+                    <td>17:00</td>
+                    <td>17:00</td>
+                    <td>B05</td>
+                    <td><span class="status status-计划">计划</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="footer">
+        <div>数据更新时间: 2026-03-11 21:42:30 | 屏幕编号: 1</div>
+        <div class="legend">
+            <div class="legend-item"><div class="legend-box" style="background:#4caf50;"></div>正常</div>
+            <div class="legend-item"><div class="legend-box" style="background:#ff5722;"></div>延误</div>
+            <div class="legend-item"><div class="legend-box" style="background:#616161;"></div>取消</div>
+        </div>
+    </div>
+</body>
+</html>
